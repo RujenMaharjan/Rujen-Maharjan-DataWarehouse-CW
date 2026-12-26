@@ -1,0 +1,8 @@
+level,district,hub,jobs,total_minutes,total_charge_npr
+Hub,North,Central,67,2413,59725.00
+Hub,North,Riverside,22,748,20075.00
+District subtotal,North,ALL,89,3161,79800.00
+Hub,South,Garden,11,424,11125.00
+Hub,South,Hill,11,357,10000.00
+District subtotal,South,ALL,22,781,21125.00
+GRAND TOTAL,ALL,ALL,111,3942,100925.00

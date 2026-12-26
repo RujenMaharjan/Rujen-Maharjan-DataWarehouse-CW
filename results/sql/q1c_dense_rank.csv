@@ -1,0 +1,7 @@
+district,class_name,jobs,total_minutes,total_charge_npr,charge_rank
+North,Wheels,30,1029,26800.00,1
+North,Brakes,30,1098,26525.00,2
+North,Drivetrain,29,1034,26475.00,3
+South,Drivetrain,8,240,7500.00,1
+South,Wheels,7,287,7000.00,2
+South,Brakes,7,254,6625.00,3

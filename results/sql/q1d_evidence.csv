@@ -1,0 +1,4 @@
+approach,jobs,total_minutes,total_charge_npr,job_count_error,charge_error
+Correct load,111,3942,100925.00,0,0
+Faulty 1: every valid Completed event,122,4367,109075.00,11,8150.00
+"Faulty 2: version 1 only, then drop cancelled",110,3833,97375.00,-1,-3550.00

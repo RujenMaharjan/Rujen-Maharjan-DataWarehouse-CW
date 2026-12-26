@@ -1,0 +1,8 @@
+src_row,event_id,job_id,version,batch,service_date,hub_id,class_id,minutes,charge_npr,status,run_id,loaded_at,reject_reason,rejected_at
+124,E020v3,J020,3,3,2026-10-01,H1,R3,-5,900.00,Completed,run_001,2026-12-26 16:01:01.60122+00,non-positive minutes,2026-12-26 16:02:13.433635+00
+100,E040v3,J040,3,3,2026-10-02,H1,R2,-5,400.00,Completed,run_001,2026-12-26 16:01:01.60122+00,non-positive minutes,2026-12-26 16:02:13.433635+00
+76,E060v3,J060,3,3,2026-10-03,H1,R1,-5,900.00,Completed,run_001,2026-12-26 16:01:01.60122+00,non-positive minutes,2026-12-26 16:02:13.433635+00
+51,E080v3,J080,3,3,2026-10-04,H1,R3,-5,400.00,Completed,run_001,2026-12-26 16:01:01.60122+00,non-positive minutes,2026-12-26 16:02:13.433635+00
+27,E100v3,J100,3,3,2026-10-05,H1,R2,-5,900.00,Completed,run_001,2026-12-26 16:01:01.60122+00,non-positive minutes,2026-12-26 16:02:13.433635+00
+3,E120v3,J120,3,3,2026-10-06,H1,R1,-5,400.00,Completed,run_001,2026-12-26 16:01:01.60122+00,non-positive minutes,2026-12-26 16:02:13.433635+00
+1,E999v1,J999,1,1,2026-10-01,H9,R1,30,500.00,Completed,run_001,2026-12-26 16:01:01.60122+00,unknown hub_id,2026-12-26 16:02:13.433635+00
