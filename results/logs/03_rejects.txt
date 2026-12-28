@@ -1,0 +1,15 @@
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+select event_id, job_id, reject_reason from rejected_events order by event_id;
+
+ event_id | job_id |    reject_reason     
+----------+--------+----------------------
+ E020v3   | J020   | non-positive minutes
+ E040v3   | J040   | non-positive minutes
+ E060v3   | J060   | non-positive minutes
+ E080v3   | J080   | non-positive minutes
+ E100v3   | J100   | non-positive minutes
+ E120v3   | J120   | non-positive minutes
+ E999v1   | J999   | unknown hub_id
+(7 rows)
+
+

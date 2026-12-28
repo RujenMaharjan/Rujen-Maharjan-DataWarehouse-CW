@@ -1,0 +1,67 @@
+$ psql -U postgres -d rujen_civiccycle -a -f sql/05_analytics_rollup_rank.sql
+
+-- Q1(c)(i): district, hub and grand totals using ROLLUP + GROUPING indicators
+SELECT CASE WHEN GROUPING(h.district) = 1 THEN 'GRAND TOTAL'
+            WHEN GROUPING(h.hub_name) = 1 THEN 'District subtotal'
+            ELSE 'Hub' END                AS level,
+       CASE WHEN GROUPING(h.district) = 1 THEN 'ALL' ELSE h.district END AS district,
+       CASE WHEN GROUPING(h.hub_name) = 1 THEN 'ALL' ELSE h.hub_name END AS hub,
+       COUNT(*)           AS jobs,
+       SUM(f.minutes)     AS total_minutes,
+       SUM(f.charge_npr)  AS total_charge_npr
+FROM fact_completed_repair f
+JOIN dim_hub h ON h.hub_key = f.hub_key
+GROUP BY ROLLUP (h.district, h.hub_name)
+ORDER BY GROUPING(h.district), h.district, GROUPING(h.hub_name), h.hub_name;
+       level       | district |    hub    | jobs | total_minutes | total_charge_npr 
+-------------------+----------+-----------+------+---------------+------------------
+ Hub               | North    | Central   |   67 |          2413 |         59725.00
+ Hub               | North    | Riverside |   22 |           748 |         20075.00
+ District subtotal | North    | ALL       |   89 |          3161 |         79800.00
+ Hub               | South    | Garden    |   11 |           424 |         11125.00
+ Hub               | South    | Hill      |   11 |           357 |         10000.00
+ District subtotal | South    | ALL       |   22 |           781 |         21125.00
+ GRAND TOTAL       | ALL      | ALL       |  111 |          3942 |        100925.00
+(7 rows)
+
+-- Q1(c)(ii): rank repair classes by total charge within each district
+WITH class_totals AS (
+    SELECT h.district, c.class_name,
+           COUNT(*)          AS jobs,
+           SUM(f.minutes)    AS total_minutes,
+           SUM(f.charge_npr) AS total_charge_npr
+    FROM fact_completed_repair f
+    JOIN dim_hub h          ON h.hub_key = f.hub_key
+    JOIN dim_repair_class c ON c.class_key = f.class_key
+    GROUP BY h.district, c.class_name
+)
+SELECT district, class_name, jobs, total_minutes, total_charge_npr,
+       DENSE_RANK() OVER (PARTITION BY district ORDER BY total_charge_npr DESC) AS charge_rank
+FROM class_totals
+ORDER BY district, charge_rank, class_name;
+ district | class_name | jobs | total_minutes | total_charge_npr | charge_rank 
+----------+------------+------+---------------+------------------+-------------
+ North    | Wheels     |   30 |          1029 |         26800.00 |           1
+ North    | Brakes     |   30 |          1098 |         26525.00 |           2
+ North    | Drivetrain |   29 |          1034 |         26475.00 |           3
+ South    | Drivetrain |    8 |           240 |          7500.00 |           1
+ South    | Wheels     |    7 |           287 |          7000.00 |           2
+ South    | Brakes     |    7 |           254 |          6625.00 |           3
+(6 rows)
+
+-- TEST CASE (separate from core data, touches no warehouse table):
+-- shows that DENSE_RANK keeps ties and does not skip the next rank, unlike RANK.
+SELECT district, class_name, total_charge,
+       DENSE_RANK() OVER (PARTITION BY district ORDER BY total_charge DESC) AS dense_rank,
+       RANK()       OVER (PARTITION BY district ORDER BY total_charge DESC) AS plain_rank
+FROM (VALUES ('Test','A',1000), ('Test','B',1000), ('Test','C',700))
+     AS t(district, class_name, total_charge)
+ORDER BY dense_rank, class_name;
+ district | class_name | total_charge | dense_rank | plain_rank 
+----------+------------+--------------+------------+------------
+ Test     | A          |         1000 |          1 |          1
+ Test     | B          |         1000 |          1 |          1
+ Test     | C          |          700 |          2 |          3
+(3 rows)
+
+

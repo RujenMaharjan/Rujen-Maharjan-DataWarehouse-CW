@@ -1,0 +1,123 @@
+$ psql -U postgres -d rujen_civiccycle -a -f sql/06_faulty_comparisons.sql
+
+DROP VIEW IF EXISTS faulty1_all_completed_events, faulty2_v1_only CASCADE;
+psql:DROP VIEW
+-- Faulty 1: sum every valid Completed event (all versions)
+CREATE VIEW faulty1_all_completed_events AS
+SELECT * FROM valid_events WHERE status = 'Completed';
+sql/06_faulty_comparisons.sql:1: NOTICE:  view "faulty1_all_completed_events" does not exist, skipping
+psql:sql/06_faulty_comparisons.sql:1: NOTICE:  view "faulty2_v1_only" does not exist, skipping
+CREATE VIEW
+-- Faulty 2: version 1 only, then filter cancellations
+CREATE VIEW faulty2_v1_only AS
+SELECT * FROM valid_events WHERE version = 1 AND status = 'Completed';
+CREATE VIEW
+-- Q1(d) evidence table
+WITH c  AS (SELECT count(*) jobs, sum(minutes) mins, sum(charge_npr) chg FROM fact_completed_repair),
+     f1 AS (SELECT count(*) jobs, sum(minutes) mins, sum(charge_npr) chg FROM faulty1_all_completed_events),
+     f2 AS (SELECT count(*) jobs, sum(minutes) mins, sum(charge_npr) chg FROM faulty2_v1_only)
+SELECT 'Correct load' AS approach, c.jobs, c.mins AS total_minutes, c.chg AS total_charge_npr,
+       0 AS job_count_error, 0 AS charge_error
+FROM c
+UNION ALL
+SELECT 'Faulty 1: every valid Completed event', f1.jobs, f1.mins, f1.chg,
+       f1.jobs - c.jobs, f1.chg - c.chg FROM f1, c
+UNION ALL
+SELECT 'Faulty 2: version 1 only, then drop cancelled', f2.jobs, f2.mins, f2.chg,
+       f2.jobs - c.jobs, f2.chg - c.chg FROM f2, c;
+                   approach                    | jobs | total_minutes | total_charge_npr | job_count_error | charge_error 
+-----------------------------------------------+------+---------------+------------------+-----------------+--------------
+ Correct load                                  |  111 |          3942 |        100925.00 |               0 |            0
+ Faulty 1: every valid Completed event         |  122 |          4367 |        109075.00 |              11 |      8150.00
+ Faulty 2: version 1 only, then drop cancelled |  110 |          3833 |         97375.00 |              -1 |     -3550.00
+(3 rows)
+
+-- Trace A: repeated versions (Faulty 1 counts one job more than once)
+SELECT f.job_id,
+       string_agg(f.event_id, ', ' ORDER BY f.version) AS events_counted_by_faulty1,
+       count(*)           AS rows_counted,
+       sum(f.charge_npr)  AS faulty1_charge,
+       fr.charge_npr      AS correct_charge,
+       fr.source_event_id AS correct_event
+FROM faulty1_all_completed_events f
+JOIN fact_completed_repair fr ON fr.job_id = f.job_id
+GROUP BY f.job_id, fr.charge_npr, fr.source_event_id
+HAVING count(*) > 1
+ORDER BY f.job_id;
+ job_id | events_counted_by_faulty1 | rows_counted | faulty1_charge | correct_charge | correct_event 
+--------+---------------------------+--------------+----------------+----------------+---------------
+ J010   | E010v1, E010v2            |            2 |        1500.00 |         850.00 | E010v2
+ J020   | E020v1, E020v2            |            2 |        2000.00 |        1100.00 | E020v2
+ J030   | E030v1, E030v2            |            2 |        2500.00 |        1350.00 | E030v2
+ J040   | E040v1, E040v2            |            2 |        1000.00 |         600.00 | E040v2
+ J050   | E050v1, E050v2            |            2 |        1500.00 |         850.00 | E050v2
+ J060   | E060v1, E060v2            |            2 |        2000.00 |        1100.00 | E060v2
+ J070   | E070v1, E070v2            |            2 |        2500.00 |        1350.00 | E070v2
+ J080   | E080v1, E080v2            |            2 |        1000.00 |         600.00 | E080v2
+ J090   | E090v1, E090v2            |            2 |        1500.00 |         850.00 | E090v2
+ J100   | E100v1, E100v2            |            2 |        2000.00 |        1100.00 | E100v2
+ J120   | E120v1, E120v2            |            2 |        1000.00 |         600.00 | E120v2
+(11 rows)
+
+-- Trace B: status change across versions (v1 Cancelled, later version Completed)
+SELECT job_id, event_id, version, status, minutes, charge_npr
+FROM valid_events WHERE job_id IN ('J110', 'J011')
+ORDER BY job_id, version;
+ job_id | event_id | version |  status   | minutes | charge_npr 
+--------+----------+---------+-----------+---------+------------
+ J011   | E011v1   |       1 | Cancelled |      31 |     675.00
+ J110   | E110v1   |       1 | Cancelled |      37 |    1150.00
+ J110   | E110v2   |       2 | Completed |      43 |    1350.00
+(3 rows)
+
+-- Jobs that Faulty 2 loses although they are correctly Completed
+SELECT fr.job_id, fr.source_event_id AS correct_event, fr.source_version
+FROM fact_completed_repair fr
+LEFT JOIN faulty2_v1_only f ON f.job_id = fr.job_id
+WHERE f.job_id IS NULL;
+ job_id | correct_event | source_version 
+--------+---------------+----------------
+ J110   | E110v2        |              2
+(1 row)
+
+-- Trace C: invalid latest revision rejected, previous valid revision stays current
+SELECT r.job_id, r.event_id AS rejected_event, r.version AS rejected_version,
+       r.minutes AS rejected_minutes, r.reject_reason,
+       fr.source_event_id AS kept_event, fr.source_version AS kept_version
+FROM rejected_events r
+JOIN fact_completed_repair fr ON fr.job_id = r.job_id
+ORDER BY r.job_id;
+ job_id | rejected_event | rejected_version | rejected_minutes |    reject_reason     | kept_event | kept_version 
+--------+----------------+------------------+------------------+----------------------+------------+--------------
+ J020   | E020v3         |                3 |               -5 | non-positive minutes | E020v2     |            2
+ J040   | E040v3         |                3 |               -5 | non-positive minutes | E040v2     |            2
+ J060   | E060v3         |                3 |               -5 | non-positive minutes | E060v2     |            2
+ J080   | E080v3         |                3 |               -5 | non-positive minutes | E080v2     |            2
+ J100   | E100v3         |                3 |               -5 | non-positive minutes | E100v2     |            2
+ J120   | E120v3         |                3 |               -5 | non-positive minutes | E120v2     |            2
+(6 rows)
+
+-- Trace D: revised values ignored by Faulty 2
+SELECT f.job_id, f.event_id AS v1_event, f.charge_npr AS faulty2_charge,
+       fr.source_event_id AS correct_event, fr.charge_npr AS correct_charge,
+       fr.charge_npr - f.charge_npr AS charge_missed
+FROM faulty2_v1_only f
+JOIN fact_completed_repair fr ON fr.job_id = f.job_id
+WHERE fr.charge_npr <> f.charge_npr
+ORDER BY f.job_id;
+ job_id | v1_event | faulty2_charge | correct_event | correct_charge | charge_missed 
+--------+----------+----------------+---------------+----------------+---------------
+ J010   | E010v1   |         650.00 | E010v2        |         850.00 |        200.00
+ J020   | E020v1   |         900.00 | E020v2        |        1100.00 |        200.00
+ J030   | E030v1   |        1150.00 | E030v2        |        1350.00 |        200.00
+ J040   | E040v1   |         400.00 | E040v2        |         600.00 |        200.00
+ J050   | E050v1   |         650.00 | E050v2        |         850.00 |        200.00
+ J060   | E060v1   |         900.00 | E060v2        |        1100.00 |        200.00
+ J070   | E070v1   |        1150.00 | E070v2        |        1350.00 |        200.00
+ J080   | E080v1   |         400.00 | E080v2        |         600.00 |        200.00
+ J090   | E090v1   |         650.00 | E090v2        |         850.00 |        200.00
+ J100   | E100v1   |         900.00 | E100v2        |        1100.00 |        200.00
+ J120   | E120v1   |         400.00 | E120v2        |         600.00 |        200.00
+(11 rows)
+
+

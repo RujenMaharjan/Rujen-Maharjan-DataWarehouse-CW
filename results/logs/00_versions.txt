@@ -1,0 +1,21 @@
+$ docker compose exec -T postgres psql -U postgres -tAc select version();
+PostgreSQL 16.14 (Debian 16.14-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+
+$ docker compose exec -T mongo mongosh --quiet --eval db.version()
+7.0.50
+
+$ docker compose exec -T spark python -c import pyspark; print(pyspark.__version__)
+3.5.3
+
+$ docker compose exec -T spark java -version
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment (build 17.0.21.1+2-1-deb12u1-Debian)
+OpenJDK 64-Bit Server VM (build 17.0.21.1+2-1-deb12u1-Debian, mixed mode, sharing)
+
+$ docker compose ps
+NAME          IMAGE                           COMMAND                  SERVICE    CREATED        STATUS        PORTS
+cc_mongo      mongo:7                         "docker-entrypoint.s…"   mongo      12 hours ago   Up 12 hours   0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
+cc_nifi       apache/nifi:1.28.1              "../scripts/start.sh"    nifi       12 hours ago   Up 12 hours   8000/tcp, 8443/tcp, 10000/tcp, 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+cc_postgres   postgres:16                     "docker-entrypoint.s…"   postgres   12 hours ago   Up 12 hours   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+cc_spark      22067874rujenmaharjandw-spark   "sleep infinity"         spark      12 hours ago   Up 12 hours   
+

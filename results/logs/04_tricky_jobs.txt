@@ -1,0 +1,11 @@
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+select job_id, event_id, version, status, minutes, charge_npr from selected_events where job_id in ('J011','J020','J110') order by job_id;
+
+ job_id | event_id | version |  status   | minutes | charge_npr 
+--------+----------+---------+-----------+---------+------------
+ J011   | E011v1   |       1 | Cancelled |      31 |     675.00
+ J020   | E020v2   |       2 | Completed |      46 |    1100.00
+ J110   | E110v2   |       2 | Completed |      43 |    1350.00
+(3 rows)
+
+

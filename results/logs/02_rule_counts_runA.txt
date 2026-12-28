@@ -1,0 +1,9 @@
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+select (select count(*) from stg_events_dedup) as deduped, (select count(*) from dup_deliveries) as dup_collapsed, (select count(*) from rejected_events) as rejected, (select count(*) from valid_events) as valid, (select count(*) from selected_events) as selected_jobs, (select count(*) from fact_completed_repair) as fact_jobs, (select sum(minutes) from fact_completed_repair) as total_minutes, (select sum(charge_npr) from fact_completed_repair) as total_charge;
+
+ deduped | dup_collapsed | rejected | valid | selected_jobs | fact_jobs | total_minutes | total_charge 
+---------+---------------+----------+-------+---------------+-----------+---------------+--------------
+     139 |             8 |        7 |   132 |           120 |       111 |          3942 |    100925.00
+(1 row)
+
+

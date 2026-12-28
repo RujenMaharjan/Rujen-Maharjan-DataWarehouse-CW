@@ -1,0 +1,6 @@
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+insert into fact_completed_repair (job_id,date_key,hub_key,class_key,minutes,charge_npr,source_event_id,source_version,source_batch,source_src_row,run_id) select job_id,date_key,hub_key,class_key,minutes,charge_npr,source_event_id,source_version,source_batch,source_src_row,run_id from fact_completed_repair limit 1;
+
+ERROR:  duplicate key value violates unique constraint "fact_completed_repair_job_id_key"
+DETAIL:  Key (job_id)=(J001) already exists.
+

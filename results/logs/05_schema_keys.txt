@@ -1,0 +1,82 @@
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+\d fact_completed_repair
+
+                         Table "public.fact_completed_repair"
+     Column      |     Type      | Collation | Nullable |           Default            
+-----------------+---------------+-----------+----------+------------------------------
+ repair_key      | integer       |           | not null | generated always as identity
+ job_id          | text          |           | not null | 
+ date_key        | integer       |           | not null | 
+ hub_key         | integer       |           | not null | 
+ class_key       | integer       |           | not null | 
+ minutes         | integer       |           | not null | 
+ charge_npr      | numeric(12,2) |           | not null | 
+ source_event_id | text          |           | not null | 
+ source_version  | integer       |           | not null | 
+ source_batch    | integer       |           | not null | 
+ source_src_row  | integer       |           | not null | 
+ run_id          | text          |           | not null | 
+Indexes:
+    "fact_completed_repair_pkey" PRIMARY KEY, btree (repair_key)
+    "fact_completed_repair_job_id_key" UNIQUE CONSTRAINT, btree (job_id)
+Check constraints:
+    "fact_completed_repair_charge_npr_check" CHECK (charge_npr >= 0::numeric)
+    "fact_completed_repair_minutes_check" CHECK (minutes > 0)
+Foreign-key constraints:
+    "fact_completed_repair_class_key_fkey" FOREIGN KEY (class_key) REFERENCES dim_repair_class(class_key)
+    "fact_completed_repair_date_key_fkey" FOREIGN KEY (date_key) REFERENCES dim_date(date_key)
+    "fact_completed_repair_hub_key_fkey" FOREIGN KEY (hub_key) REFERENCES dim_hub(hub_key)
+
+
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+\d dim_hub
+
+                          Table "public.dim_hub"
+  Column  |  Type   | Collation | Nullable |           Default            
+----------+---------+-----------+----------+------------------------------
+ hub_key  | integer |           | not null | generated always as identity
+ hub_id   | text    |           | not null | 
+ hub_name | text    |           | not null | 
+ district | text    |           | not null | 
+Indexes:
+    "dim_hub_pkey" PRIMARY KEY, btree (hub_key)
+    "dim_hub_hub_id_key" UNIQUE CONSTRAINT, btree (hub_id)
+Referenced by:
+    TABLE "fact_completed_repair" CONSTRAINT "fact_completed_repair_hub_key_fkey" FOREIGN KEY (hub_key) REFERENCES dim_hub(hub_key)
+
+
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+\d dim_repair_class
+
+                      Table "public.dim_repair_class"
+   Column   |  Type   | Collation | Nullable |           Default            
+------------+---------+-----------+----------+------------------------------
+ class_key  | integer |           | not null | generated always as identity
+ class_id   | text    |           | not null | 
+ class_name | text    |           | not null | 
+Indexes:
+    "dim_repair_class_pkey" PRIMARY KEY, btree (class_key)
+    "dim_repair_class_class_id_key" UNIQUE CONSTRAINT, btree (class_id)
+Referenced by:
+    TABLE "fact_completed_repair" CONSTRAINT "fact_completed_repair_class_key_fkey" FOREIGN KEY (class_key) REFERENCES dim_repair_class(class_key)
+
+
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+\d dim_date
+
+               Table "public.dim_date"
+  Column   |  Type   | Collation | Nullable | Default 
+-----------+---------+-----------+----------+---------
+ date_key  | integer |           | not null | 
+ full_date | date    |           | not null | 
+ year      | integer |           | not null | 
+ month     | integer |           | not null | 
+ day       | integer |           | not null | 
+ day_name  | text    |           | not null | 
+Indexes:
+    "dim_date_pkey" PRIMARY KEY, btree (date_key)
+    "dim_date_full_date_key" UNIQUE CONSTRAINT, btree (full_date)
+Referenced by:
+    TABLE "fact_completed_repair" CONSTRAINT "fact_completed_repair_date_key_fkey" FOREIGN KEY (date_key) REFERENCES dim_date(date_key)
+
+

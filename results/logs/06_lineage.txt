@@ -1,0 +1,11 @@
+$ psql -U postgres -d rujen_civiccycle -c "<query below>"
+select job_id, source_event_id, source_version, source_batch, source_src_row, run_id from fact_completed_repair where job_id in ('J001','J020','J110') order by job_id;
+
+ job_id | source_event_id | source_version | source_batch | source_src_row | run_id  
+--------+-----------------+----------------+--------------+----------------+---------
+ J001   | E001v1          |              1 |            1 |            147 | run_001
+ J020   | E020v2          |              2 |            2 |            125 | run_001
+ J110   | E110v2          |              2 |            2 |             15 | run_001
+(3 rows)
+
+
